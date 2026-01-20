@@ -6,11 +6,12 @@
 
 1. [事前準備](#1-事前準備)
 2. [Vaultサーバーの起動](#2-vaultサーバーの起動)
-3. [基本的なシークレット操作](#3-基本的なシークレット操作)
-4. [Policyの作成と管理](#4-policyの作成と管理)
-5. [AppRole認証の設定](#5-approle認証の設定)
-6. [Token管理](#6-token管理)
-7. [クリーンアップ](#7-クリーンアップ)
+3. [Web UIでのログイン](#3-web-uiでのログイン)
+4. [基本的なシークレット操作](#4-基本的なシークレット操作)
+5. [Policyの作成と管理](#5-policyの作成と管理)
+6. [AppRole認証の設定](#6-approle認証の設定)
+7. [Token管理](#7-token管理)
+8. [クリーンアップ](#8-クリーンアップ)
 
 ---
 
@@ -78,11 +79,65 @@ Sealed          false      ← falseなら正常
 
 ---
 
-## 3. 基本的なシークレット操作
+## 3. Web UIでのログイン
+
+VaultにはWeb UIが付属しています。CLIと同じ操作をブラウザから行えます。
+
+### 3.1 UIにアクセス
+
+ブラウザで以下のURLを開きます：
+
+```
+http://127.0.0.1:8200/ui
+```
+
+### 3.2 Token認証でログイン（推奨）
+
+最もシンプルな方法です。
+
+1. **Method** ドロップダウンで `Token` を選択
+2. **Token** 欄に `root` と入力
+3. **Sign In** をクリック
+
+```
+Method: Token
+Token:  root
+```
+
+### 3.3 AppRole認証でログイン
+
+アプリケーション用の認証方式でもUIからログインできます（AppRole設定後に利用可能）。
+
+1. CLIでrole_idとsecret_idを取得：
+```bash
+vault read -field=role_id auth/approle/role/myapp-reader/role-id
+vault write -f -field=secret_id auth/approle/role/myapp-reader/secret-id
+```
+
+2. **Method** ドロップダウンで `AppRole` を選択
+3. 取得した値を入力：
+   - **Role ID**: 上で取得したrole_id
+   - **Secret ID**: 上で取得したsecret_id
+4. **Sign In** をクリック
+
+### 3.4 UIでできること
+
+ログイン後、以下の操作がGUIで行えます：
+
+| メニュー | 機能 |
+|---------|------|
+| **Secrets** | シークレットの閲覧・作成・編集・削除 |
+| **Access** | 認証方式の管理、エンティティ、グループ |
+| **Policies** | Policyの作成・編集・削除 |
+| **Tools** | トークンのラップ、ランダム生成、ハッシュ等 |
+
+---
+
+## 4. 基本的なシークレット操作
 
 Vaultの主要機能はシークレット（秘密情報）の安全な保管です。
 
-### 3.1 シークレットの書き込み
+### 4.1 シークレットの書き込み
 
 ```bash
 vault kv put secret/myapp/config \
@@ -96,7 +151,7 @@ vault kv put secret/myapp/config \
 - `myapp/config` は自由に決められるパス
 - `key=value` 形式で複数の値を保存可能
 
-### 3.2 シークレットの読み取り
+### 4.2 シークレットの読み取り
 
 ```bash
 # 全データを表示
@@ -109,7 +164,7 @@ vault kv get -field=password secret/myapp/config
 vault kv get -format=json secret/myapp/config
 ```
 
-### 3.3 シークレットの更新
+### 4.3 シークレットの更新
 
 ```bash
 vault kv put secret/myapp/config \
@@ -120,7 +175,7 @@ vault kv put secret/myapp/config \
 
 **注意**: KV v2はバージョン管理されているため、古いバージョンも残ります。
 
-### 3.4 バージョン履歴の確認
+### 4.4 バージョン履歴の確認
 
 ```bash
 # メタデータ（バージョン履歴）を表示
@@ -130,14 +185,14 @@ vault kv metadata get secret/myapp/config
 vault kv get -version=1 secret/myapp/config
 ```
 
-### 3.5 シークレットの一覧表示
+### 4.5 シークレットの一覧表示
 
 ```bash
 vault kv list secret/
 vault kv list secret/myapp/
 ```
 
-### 3.6 シークレットの削除
+### 4.6 シークレットの削除
 
 ```bash
 # ソフト削除（復元可能）
@@ -155,11 +210,11 @@ vault kv metadata delete secret/myapp/config
 
 ---
 
-## 4. Policyの作成と管理
+## 5. Policyの作成と管理
 
 Policyはアクセス制御のルールを定義します。「誰が」「何に」「どんな操作を」できるかを制御します。
 
-### 4.1 Policyの基本構文
+### 5.1 Policyの基本構文
 
 Policyは HCL (HashiCorp Configuration Language) で記述します。
 
@@ -181,7 +236,7 @@ path "secret/data/myapp/*" {
 | `sudo` | root権限が必要な操作 |
 | `deny` | 明示的に拒否 |
 
-### 4.2 読み取り専用Policyの作成
+### 5.2 読み取り専用Policyの作成
 
 ファイルを作成：
 ```bash
@@ -202,7 +257,7 @@ Vaultに登録：
 vault policy write myapp-readonly policies/myapp-readonly.hcl
 ```
 
-### 4.3 管理者用Policyの作成
+### 5.3 管理者用Policyの作成
 
 ```bash
 cat > policies/myapp-admin.hcl << 'EOF'
@@ -228,7 +283,7 @@ EOF
 vault policy write myapp-admin policies/myapp-admin.hcl
 ```
 
-### 4.4 Policy の確認
+### 5.4 Policy の確認
 
 ```bash
 # 一覧表示
@@ -238,7 +293,7 @@ vault policy list
 vault policy read myapp-readonly
 ```
 
-### 4.5 Policy の削除
+### 5.5 Policy の削除
 
 ```bash
 vault policy delete myapp-readonly
@@ -246,11 +301,11 @@ vault policy delete myapp-readonly
 
 ---
 
-## 5. AppRole認証の設定
+## 6. AppRole認証の設定
 
 AppRoleはアプリケーション向けの認証方式です。`role_id`（ユーザー名のようなもの）と`secret_id`（パスワードのようなもの）を使って認証します。
 
-### 5.1 AppRole認証の有効化
+### 6.1 AppRole認証の有効化
 
 ```bash
 vault auth enable approle
@@ -261,7 +316,7 @@ vault auth enable approle
 vault auth list
 ```
 
-### 5.2 ロールの作成
+### 6.2 ロールの作成
 
 ```bash
 vault write auth/approle/role/myapp-reader \
@@ -281,7 +336,7 @@ vault write auth/approle/role/myapp-reader \
 | `secret_id_ttl` | secret_idの有効期間 |
 | `secret_id_num_uses` | secret_idの使用回数制限（0=無制限） |
 
-### 5.3 ロール一覧と詳細確認
+### 6.3 ロール一覧と詳細確認
 
 ```bash
 # 一覧
@@ -291,7 +346,7 @@ vault list auth/approle/role
 vault read auth/approle/role/myapp-reader
 ```
 
-### 5.4 role_id の取得
+### 6.4 role_id の取得
 
 `role_id`はロールの識別子で、通常は固定値です。
 
@@ -306,7 +361,7 @@ Key        Value
 role_id    bc2be7cd-bbcf-1ac5-7e0d-e641fbcf39a4
 ```
 
-### 5.5 secret_id の生成
+### 6.5 secret_id の生成
 
 `secret_id`は使い捨てのパスワードのようなものです。必要に応じて何度でも生成できます。
 
@@ -324,7 +379,7 @@ secret_id_num_uses    10
 secret_id_ttl         24h
 ```
 
-### 5.6 AppRoleでログイン
+### 6.6 AppRoleでログイン
 
 ```bash
 # 変数に保存
@@ -347,7 +402,7 @@ token_duration          1h
 token_policies          ["default" "myapp-readonly"]
 ```
 
-### 5.7 取得したトークンでアクセス
+### 6.7 取得したトークンでアクセス
 
 ```bash
 # トークンを環境変数に設定
@@ -361,7 +416,7 @@ vault kv put secret/myapp/test value="test"
 # → Error: permission denied
 ```
 
-### 5.8 ロールの削除
+### 6.8 ロールの削除
 
 ```bash
 vault delete auth/approle/role/myapp-reader
@@ -369,15 +424,15 @@ vault delete auth/approle/role/myapp-reader
 
 ---
 
-## 6. Token管理
+## 7. Token管理
 
-### 6.1 現在のトークン情報を確認
+### 7.1 現在のトークン情報を確認
 
 ```bash
 vault token lookup
 ```
 
-### 6.2 新しいトークンの作成
+### 7.2 新しいトークンの作成
 
 ```bash
 # Policyを指定してトークンを作成
@@ -387,7 +442,7 @@ vault token create \
     -display-name="test-token"
 ```
 
-### 6.3 トークンの更新（有効期限の延長）
+### 7.3 トークンの更新（有効期限の延長）
 
 ```bash
 # 自分のトークンを更新
@@ -397,7 +452,7 @@ vault token renew
 vault token renew <token>
 ```
 
-### 6.4 トークンの無効化
+### 7.4 トークンの無効化
 
 ```bash
 # 特定のトークンを無効化
@@ -410,7 +465,7 @@ vault token revoke -accessor <accessor>
 vault token revoke -self
 ```
 
-### 6.5 トークンの階層構造
+### 7.5 トークンの階層構造
 
 Vaultのトークンは親子関係を持ちます。親トークンが無効化されると、子トークンも無効化されます。
 
@@ -421,7 +476,7 @@ vault token create -orphan -policy="myapp-readonly"
 
 ---
 
-## 7. クリーンアップ
+## 8. クリーンアップ
 
 ### 学習後の片付け
 
