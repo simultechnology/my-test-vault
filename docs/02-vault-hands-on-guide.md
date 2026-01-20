@@ -348,7 +348,7 @@ approle/    approle    ...   ← 標準パス
 ### 6.2 ロールの作成
 
 ```bash
-vault write auth/approle/role/myapp-reader \
+vault write auth/apps/role/myapp-reader \
     token_policies="myapp-readonly" \
     token_ttl=1h \
     token_max_ttl=4h \
@@ -357,6 +357,7 @@ vault write auth/approle/role/myapp-reader \
 ```
 
 **パラメータの説明：**
+
 | パラメータ | 説明 |
 |-----------|------|
 | `token_policies` | このロールに付与するPolicy |
@@ -369,10 +370,10 @@ vault write auth/approle/role/myapp-reader \
 
 ```bash
 # 一覧
-vault list auth/approle/role
+vault list auth/apps/role
 
 # 詳細
-vault read auth/approle/role/myapp-reader
+vault read auth/apps/role/myapp-reader
 ```
 
 ### 6.4 role_id の取得
@@ -380,7 +381,7 @@ vault read auth/approle/role/myapp-reader
 `role_id`はロールの識別子で、通常は固定値です。
 
 ```bash
-vault read auth/approle/role/myapp-reader/role-id
+vault read auth/apps/role/myapp-reader/role-id
 ```
 
 出力例：
@@ -395,7 +396,7 @@ role_id    bc2be7cd-bbcf-1ac5-7e0d-e641fbcf39a4
 `secret_id`は使い捨てのパスワードのようなものです。必要に応じて何度でも生成できます。
 
 ```bash
-vault write -f auth/approle/role/myapp-reader/secret-id
+vault write -f auth/apps/role/myapp-reader/secret-id
 ```
 
 出力例：
@@ -416,7 +417,7 @@ ROLE_ID="<上で取得したrole_id>"
 SECRET_ID="<上で取得したsecret_id>"
 
 # ログイン
-vault write auth/approle/login \
+vault write auth/apps/login \
     role_id="$ROLE_ID" \
     secret_id="$SECRET_ID"
 ```
@@ -448,7 +449,7 @@ vault kv put secret/myapp/test value="test"
 ### 6.8 ロールの削除
 
 ```bash
-vault delete auth/approle/role/myapp-reader
+vault delete auth/apps/role/myapp-reader
 ```
 
 ---
@@ -572,58 +573,7 @@ vault token revoke <token>               # 無効化
 
 ---
 
-## トラブルシューティング
+## 次のステップ
 
-### "permission denied" エラー
-- トークンに適切なPolicyが付与されているか確認
-- Policyのパスが正しいか確認（`secret/data/`と`secret/`の違いに注意）
-
-### "Vault is sealed" エラー
-- 開発モード（`-dev`）で起動しているか確認
-- 本番モードの場合は`vault operator unseal`でアンシール
-
-### 接続できない
-- `VAULT_ADDR`が正しく設定されているか確認
-- Vaultサーバーが起動しているか確認: `ps aux | grep vault`
-
-### AppRoleログインで "no handler for route" または 404 エラー
-
-**症状：**
-```bash
-vault write auth/approle/login role_id=... secret_id=...
-# Error: no handler for route "auth/approle/login"
-```
-
-**原因：**
-AppRoleがカスタムパスでマウントされている可能性があります。企業環境では `approle` ではなく `apps` などの独自パスが使われていることがあります。
-
-**解決方法：**
-
-1. 正しいマウントパスを確認：
-```bash
-vault auth list
-```
-
-2. 出力からAppRoleのパスを確認：
-```
-Path        Type       ...
-----        ----       ...
-apps/       approle    ...   ← この場合 "apps" がパス
-```
-
-3. 正しいパスでログイン：
-```bash
-# 標準パスの場合
-vault write auth/approle/login role_id=... secret_id=...
-
-# カスタムパス "apps" の場合
-vault write auth/apps/login role_id=... secret_id=...
-```
-
-**API（curl）の場合：**
-```bash
-# 標準パス
-curl -X POST https://<vault-server>:8200/v1/auth/approle/login ...
-
-# カスタムパス "apps" の場合
-curl -X POST https://<vault-server>:8200/v1/auth/apps/login ...
+- 概念を復習したい場合 → [01-vault-concepts.md](./01-vault-concepts.md)
+- エラーが発生した場合 → [03-vault-troubleshooting.md](./03-vault-troubleshooting.md)
