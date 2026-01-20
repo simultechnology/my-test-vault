@@ -17,23 +17,23 @@ Vaultには複数の概念が登場します。実際に操作する前に、全
 Vaultを「会社の金庫」に例えると、各概念は以下のように対応します。
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        Vault（金庫）                          │
-│                                                             │
-│  ┌─────────────────┐    ┌─────────────────┐               │
-│  │  Secrets Engine │    │  Secrets Engine │               │
-│  │  (secret/)      │    │  (database/)    │               │
-│  │                 │    │                 │               │
-│  │  myapp/config   │    │  mysql/creds    │   ← 金庫の中身  │
-│  │  myapp/api-key  │    │                 │     (シークレット) │
-│  └─────────────────┘    └─────────────────┘               │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│                          Vault（金庫）                            │
+│                                                                  │
+│  ┌─────────────────┐    ┌─────────────────┐                     │
+│  │  Secrets Engine │    │  Secrets Engine │                     │
+│  │  (secret/)      │    │  (database/)    │                     │
+│  │                 │    │                 │                     │
+│  │  myapp/config   │    │  mysql/creds    │  ← 金庫の中身       │
+│  │  myapp/api-key  │    │                 │    (シークレット)    │
+│  └─────────────────┘    └─────────────────┘                     │
+└──────────────────────────────────────────────────────────────────┘
           ↑
           │ アクセス
           │
 ┌─────────┴─────────┐
 │      Token        │  ← 「入館証」（これがないと入れない）
-│  (認証の証明)      │
+│   (認証の証明)     │
 └─────────┬─────────┘
           │ 付与される権限
           ↓
@@ -126,7 +126,7 @@ path "secret/data/myapp/*" {
 
 ```bash
 # AppRoleでのログイン
-vault write auth/approle/login \
+vault write auth/apps/login \
     role_id="xxx" \
     secret_id="yyy"
 ```
@@ -143,7 +143,7 @@ vault write auth/approle/login \
 
 ```bash
 # 例：myapp-reader ロールを作成し、myapp-readonly ポリシーを付与
-vault write auth/approle/role/myapp-reader \
+vault write auth/apps/role/myapp-reader \
     token_policies="myapp-readonly"
 ```
 
@@ -211,26 +211,26 @@ vault policy write myapp-readonly myapp-readonly.hcl
 
 **2. 管理者：Roleを作成**
 ```bash
-vault write auth/approle/role/myapp-reader \
+vault write auth/apps/role/myapp-reader \
     token_policies="myapp-readonly" \
     token_ttl=1h
 ```
 
 **3. 管理者：role_idをアプリに渡す**
 ```bash
-vault read auth/approle/role/myapp-reader/role-id
+vault read auth/apps/role/myapp-reader/role-id
 # → role_id: abc-123-def
 ```
 
 **4. デプロイ時：secret_idを生成してアプリに渡す**
 ```bash
-vault write -f auth/approle/role/myapp-reader/secret-id
+vault write -f auth/apps/role/myapp-reader/secret-id
 # → secret_id: xyz-789-uvw
 ```
 
 **5. アプリ：ログインしてTokenを取得**
 ```bash
-vault write auth/approle/login \
+vault write auth/apps/login \
     role_id="abc-123-def" \
     secret_id="xyz-789-uvw"
 # → token: hvs.CAESI...
@@ -250,7 +250,7 @@ VAULT_TOKEN="hvs.CAESI..." vault kv get secret/myapp/config
 
 ```bash
 # NG: myapp-readonly ポリシーがまだ存在しない
-vault write auth/approle/role/myapp-reader \
+vault write auth/apps/role/myapp-reader \
     token_policies="myapp-readonly"
 # → エラーにならないが、ログイン後に403エラー
 ```
@@ -261,20 +261,20 @@ vault write auth/approle/role/myapp-reader \
 vault policy write myapp-readonly myapp-readonly.hcl
 
 # 2. その後Roleを作成
-vault write auth/approle/role/myapp-reader \
+vault write auth/apps/role/myapp-reader \
     token_policies="myapp-readonly"
 ```
 
-### 2. カスタムパスを考慮していない
+### 2. マウントパスを確認していない
 
-企業環境では、AppRoleが標準パス（`approle`）ではなくカスタムパス（`apps`など）でマウントされていることがあります。
+環境によって、AppRoleのマウントパスが異なる場合があります。このドキュメントでは `apps` パスを使用しています。
 
 ```bash
-# 標準パス
-vault write auth/approle/login ...
-
-# カスタムパス（例：apps）
+# このドキュメントで使用しているパス
 vault write auth/apps/login ...
+
+# デフォルトパス（approle）の場合
+vault write auth/approle/login ...
 ```
 
 **確認方法：**

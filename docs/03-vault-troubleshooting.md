@@ -13,6 +13,55 @@
 
 ## 認証・権限関連
 
+### Token期限切れエラー
+
+**症状：**
+```bash
+vault kv get secret/myapp/config
+# Error: token has expired
+```
+
+または
+```bash
+vault token lookup
+# Error: permission denied
+```
+
+**原因：**
+Tokenの有効期限（TTL）が切れています。
+
+**解決方法：**
+
+1. **新しいTokenでログインし直す**
+   ```bash
+   # rootトークンに戻す（開発モードの場合）
+   export VAULT_TOKEN='root'
+
+   # AppRoleの場合は再ログイン
+   vault write auth/apps/login \
+       role_id="$ROLE_ID" \
+       secret_id="$SECRET_ID"
+   ```
+
+2. **期限切れ前にTokenを更新する**
+   ```bash
+   # Tokenの残り時間を確認
+   vault token lookup -format=json | jq '.data.ttl'
+
+   # Tokenを更新（延長）
+   vault token renew
+   ```
+
+3. **より長いTTLでRoleを作成する**
+   ```bash
+   vault write auth/apps/role/myapp-reader \
+       token_policies="myapp-readonly" \
+       token_ttl=4h \
+       token_max_ttl=24h
+   ```
+
+---
+
 ### "permission denied" エラー（403）
 
 **症状：**
@@ -54,7 +103,7 @@ vault kv get secret/myapp/config
    Role作成時にPolicyが存在しないと、Tokenに正しく権限が付与されません。
    新しいsecret_idを生成して再ログインしてください：
    ```bash
-   vault write -f auth/approle/role/myapp-reader/secret-id
+   vault write -f auth/apps/role/myapp-reader/secret-id
    # 新しいsecret_idでログイン
    ```
 
@@ -193,7 +242,7 @@ secret_idには使用回数制限（`secret_id_num_uses`）が設定されてい
 **解決方法：**
 ```bash
 # 新しいsecret_idを生成
-vault write -f auth/approle/role/<role-name>/secret-id
+vault write -f auth/apps/role/<role-name>/secret-id
 ```
 
 ---
@@ -224,8 +273,8 @@ vault write -f auth/approle/role/<role-name>/secret-id
    vault policy write myapp-admin policies/myapp-admin.hcl
 
    # AppRole有効化とRole作成
-   vault auth enable approle
-   vault write auth/approle/role/myapp-reader \
+   vault auth enable -path=apps approle
+   vault write auth/apps/role/myapp-reader \
        token_policies="myapp-readonly" \
        token_ttl=1h
 
@@ -277,7 +326,7 @@ vault auth list
 vault secrets list
 
 # AppRoleのRole一覧
-vault list auth/approle/role
+vault list auth/apps/role
 ```
 
 ### 詳細なエラー情報を得る

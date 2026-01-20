@@ -110,8 +110,8 @@ Token:  root
 
 1. CLIでrole_idとsecret_idを取得：
 ```bash
-vault read -field=role_id auth/approle/role/myapp-reader/role-id
-vault write -f -field=secret_id auth/approle/role/myapp-reader/secret-id
+vault read -field=role_id auth/apps/role/myapp-reader/role-id
+vault write -f -field=secret_id auth/apps/role/myapp-reader/secret-id
 ```
 
 2. **Method** ドロップダウンで `AppRole` を選択
@@ -201,10 +201,10 @@ vault kv delete secret/myapp/config
 # 特定バージョンを完全削除
 vault kv destroy -versions=1 secret/myapp/config
 
-# 全バージョンを完全削除
-vault kv destroy -versions=all secret/myapp/config
+# 複数バージョンを完全削除（カンマ区切りで指定）
+vault kv destroy -versions=1,2,3 secret/myapp/config
 
-# メタデータも含めて完全削除
+# メタデータも含めて完全削除（全バージョン削除）
 vault kv metadata delete secret/myapp/config
 ```
 
@@ -522,11 +522,10 @@ vault policy delete myapp-readonly
 vault policy delete myapp-admin
 
 # AppRoleの削除
-vault delete auth/approle/role/myapp-reader
-vault delete auth/approle/role/myapp-writer
+vault delete auth/apps/role/myapp-reader
 
 # AppRole認証を無効化
-vault auth disable approle
+vault auth disable apps
 
 # Vaultサーバーの停止
 pkill -f "vault server"
@@ -555,12 +554,12 @@ vault policy delete <name>              # 削除
 
 ### AppRole操作
 ```bash
-vault auth enable approle                              # 有効化
-vault write auth/approle/role/<name> token_policies=<p> # ロール作成
-vault read auth/approle/role/<name>/role-id           # role_id取得
-vault write -f auth/approle/role/<name>/secret-id     # secret_id生成
-vault write auth/approle/login role_id=x secret_id=y  # ログイン
-vault delete auth/approle/role/<name>                 # ロール削除
+vault auth enable -path=apps approle                  # 有効化（カスタムパス）
+vault write auth/apps/role/<name> token_policies=<p>  # ロール作成
+vault read auth/apps/role/<name>/role-id              # role_id取得
+vault write -f auth/apps/role/<name>/secret-id        # secret_id生成
+vault write auth/apps/login role_id=x secret_id=y     # ログイン
+vault delete auth/apps/role/<name>                    # ロール削除
 ```
 
 ### Token操作
