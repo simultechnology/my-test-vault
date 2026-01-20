@@ -1,0 +1,27 @@
+# Logs
+*.log
+logs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Claude Code
+.claude/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Vault sensitive files (if any)
+# Never commit actual secrets or tokens
+*.token
+.vault-token
+
+# Temporary files
+tmp/
+temp/
+*.tmp
