@@ -63,6 +63,48 @@ Vaultを「会社の金庫」に例えると、各概念は以下のように対
 vault token lookup
 ```
 
+#### Tokenの種類：Service Token と Batch Token
+
+Vaultには2種類のTokenがあります。
+
+| 項目 | Service Token | Batch Token |
+|------|--------------|-------------|
+| **プレフィックス** | `hvs.` | `hvb.` |
+| **永続化** | ストレージに保存 | メモリのみ（保存されない） |
+| **更新（renew）** | 可能 | 不可 |
+| **子Token作成** | 可能 | 不可 |
+| **revoke** | 可能 | 不可（TTL切れを待つ） |
+| **パフォーマンス** | 通常 | 高速（ストレージI/Oなし） |
+
+**使い分けの目安：**
+
+```
+Service Token（デフォルト）
+  └─ 長時間動くアプリ、Token更新が必要な場合
+
+Batch Token
+  └─ Lambda/短命コンテナ、大量リクエスト、高パフォーマンス要件
+```
+
+**作成方法：**
+
+```bash
+# Service Token（デフォルト）
+vault token create -policy=myapp-readonly
+
+# Batch Token
+vault token create -type=batch -policy=myapp-readonly -ttl=1h
+```
+
+**AppRoleでBatch Tokenを発行する設定：**
+
+```bash
+vault write auth/apps/role/myapp-reader \
+    token_policies="myapp-readonly" \
+    token_type="batch" \
+    token_ttl=1h
+```
+
 ---
 
 ### Policy（ポリシー）
