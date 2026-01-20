@@ -316,6 +316,35 @@ vault auth enable approle
 vault auth list
 ```
 
+**カスタムパスでマウントする場合：**
+
+企業環境では、セキュリティや命名規則の理由からカスタムパスでマウントされていることがあります。
+
+```bash
+# カスタムパス "apps" でマウント
+vault auth enable -path=apps approle
+```
+
+この場合、以降のコマンドは `approle` の代わりに `apps` を使用します：
+
+| 標準パス | カスタムパス（例: apps） |
+|---------|------------------------|
+| `auth/approle/role/...` | `auth/apps/role/...` |
+| `auth/approle/login` | `auth/apps/login` |
+
+現在のマウントパスを確認するには：
+```bash
+vault auth list
+```
+
+出力例：
+```
+Path        Type       ...
+----        ----       ...
+apps/       approle    ...   ← カスタムパス "apps" でマウント
+approle/    approle    ...   ← 標準パス
+```
+
 ### 6.2 ロールの作成
 
 ```bash
@@ -556,3 +585,45 @@ vault token revoke <token>               # 無効化
 ### 接続できない
 - `VAULT_ADDR`が正しく設定されているか確認
 - Vaultサーバーが起動しているか確認: `ps aux | grep vault`
+
+### AppRoleログインで "no handler for route" または 404 エラー
+
+**症状：**
+```bash
+vault write auth/approle/login role_id=... secret_id=...
+# Error: no handler for route "auth/approle/login"
+```
+
+**原因：**
+AppRoleがカスタムパスでマウントされている可能性があります。企業環境では `approle` ではなく `apps` などの独自パスが使われていることがあります。
+
+**解決方法：**
+
+1. 正しいマウントパスを確認：
+```bash
+vault auth list
+```
+
+2. 出力からAppRoleのパスを確認：
+```
+Path        Type       ...
+----        ----       ...
+apps/       approle    ...   ← この場合 "apps" がパス
+```
+
+3. 正しいパスでログイン：
+```bash
+# 標準パスの場合
+vault write auth/approle/login role_id=... secret_id=...
+
+# カスタムパス "apps" の場合
+vault write auth/apps/login role_id=... secret_id=...
+```
+
+**API（curl）の場合：**
+```bash
+# 標準パス
+curl -X POST https://<vault-server>:8200/v1/auth/approle/login ...
+
+# カスタムパス "apps" の場合
+curl -X POST https://<vault-server>:8200/v1/auth/apps/login ...
